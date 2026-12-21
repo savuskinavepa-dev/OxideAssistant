@@ -24,18 +24,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Check project files
+      - name: Check project
         run: |
-          pwd
           ls -la
           ls -la app
-          find . -maxdepth 2 -name "settings.gradle*" -o -name "build.gradle*"
 
       - name: Build APK
         run: gradle :app:assembleDebug --stacktrace
