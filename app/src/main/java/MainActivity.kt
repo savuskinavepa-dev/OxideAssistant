@@ -1,4 +1,4 @@
-package com.oxide.assistant
+package com.example.oxideassistant
 
 import android.app.Activity
 import android.os.Bundle
