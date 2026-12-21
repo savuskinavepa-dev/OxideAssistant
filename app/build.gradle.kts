@@ -4,14 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.oxide.assistant"
+    namespace = "com.example.oxideassistant"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.oxide.assistant"
+        applicationId = "com.example.oxideassistant"
         minSdk = 23
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 34
+        versionCode = 2
+        versionName = "2.0"
     }
 }
+
