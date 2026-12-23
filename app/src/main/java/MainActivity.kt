@@ -2,117 +2,129 @@
 package com.oxide.assistant
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Bundle
+import android.os.PowerManager
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.widget.*
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Button
 
 class MainActivity : Activity() {
 
-    private val bg = Color.rgb(17, 20, 27)
-    private val green = Color.rgb(35, 190, 115)
-    private val white = Color.WHITE
+    private lateinit var info: TextView
+    private lateinit var powerManager: PowerManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val root = LinearLayout(this).apply {
+        powerManager = getSystemService(
+            Context.POWER_SERVICE
+        ) as PowerManager
+
+        val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 28, 22, 22)
-            setBackgroundColor(bg)
+            gravity = Gravity.CENTER
+            setPadding(24, 30, 24, 30)
+            setBackgroundColor(Color.rgb(12, 16, 25))
         }
 
-        fun text(value: String, size: Float, color: Int = white) {
-            root.addView(TextView(this).apply {
-                text = value
+        fun addText(text: String, size: Float, color: Int) {
+            val view = TextView(this).apply {
+                this.text = text
                 textSize = size
                 setTextColor(color)
-                setPadding(0, 12, 0, 12)
-            })
+                gravity = Gravity.CENTER
+                setPadding(8, 14, 8, 14)
+            }
+            layout.addView(view)
         }
 
-        fun button(value: String, action: () -> Unit) {
-            root.addView(Button(this).apply {
-                text = value
-                setOnClickListener { action() }
-            })
-        }
+        addText("OXIDE STABLE FPS", 28f, Color.CYAN)
+        addText("PERFORMANCE MONITOR", 14f, Color.LTGRAY)
 
-        fun option(name: String, description: String) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(12, 8, 12, 8)
-                background = GradientDrawable().apply {
-                    setColor(Color.rgb(31, 37, 47))
-                    cornerRadius = 18f
+        info = TextView(this).apply {
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(10, 30, 10, 30)
+        }
+        layout.addView(info)
+
+        val button = Button(this).apply {
+            text = "ОБНОВИТЬ ПОКАЗАТЕЛИ"
+            setOnClickListener { updateInfo() }
+        }
+        layout.addView(button)
+
+        val gameButton = Button(this).apply {
+            text = "ЗАПУСТИТЬ OXIDE"
+            setOnClickListener {
+                val intent = packageManager
+                    .getLaunchIntentForPackage(
+                        "com.catsbit.oxidesurvivalisland"
+                    )
+                if (intent != null) {
+                    startActivity(intent)
+                } else {
+                    info.text = "Игра не найдена. Запусти её вручную."
                 }
             }
+        }
+        layout.addView(gameButton)
 
-            item.addView(TextView(this).apply {
-                text = name
-                textSize = 17f
-                setTextColor(white)
-            })
+        addText(
+            "No Root • Android 14 • Stable Performance",
+            12f,
+            Color.GRAY
+        )
 
-            item.addView(TextView(this).apply {
-                text = description
-                textSize = 12f
-                setTextColor(Color.LTGRAY)
-            })
+        setContentView(layout)
+        updateInfo()
+    }
 
-            item.addView(Switch(this).apply {
-                text = "Включить"
-                setTextColor(white)
-            })
+    private fun updateInfo() {
+        val manager = getSystemService(
+            Context.ACTIVITY_SERVICE
+        ) as ActivityManager
 
-            val params = LinearLayout.LayoutParams(
-                -1, -2
-            ).apply {
-                setMargins(0, 7, 0, 7)
+        val memory = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(memory)
+
+        val used = memory.totalMem - memory.availMem
+        val total = memory.totalMem
+
+        val thermal = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            when (powerManager.currentThermalStatus) {
+                0 -> "Нормальная"
+                1 -> "Небольшой нагрев"
+                2 -> "Умеренный нагрев"
+                3 -> "Сильный нагрев"
+                4 -> "Критический"
+                else -> "Опасный"
             }
-
-            root.addView(item, params)
+        } else {
+            "Недоступно"
         }
 
-        text("OXIDE ASSISTANT", 27f, green)
-        text("SURVIVAL ISLAND • VERSION 2.0", 13f)
+        info.text = """
+            OXIDE DEVICE STATUS
 
-        button("ЗАПУСТИТЬ ИГРУ") {
-            Toast.makeText(
-                this,
-                "Кнопка запуска готова. Требуется настройка подключения к игре.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+            RAM: ${used / 1024 / 1024} MB
+            Всего RAM: ${total / 1024 / 1024} MB
 
-        text("PLAYER ESP", 20f, green)
+            Температурная нагрузка:
+            $thermal
 
-        option("WH — игроки", "Настройка отображения игроков")
-        option("ESP — расстояние", "Настройка отображения дистанции")
+            Режим энергосбережения:
+            ${if (powerManager.isPowerSaveMode) "Включён" else "Выключен"}
 
-        text("RESOURCE ESP", 20f, green)
-
-        option("Сера", "Отображение ресурса")
-        option("Металл", "Отображение ресурса")
-        option("Камень", "Отображение ресурса")
-
-        text("AIM SETTINGS", 20f, green)
-
-        option("Помощь при прицеливании",
-            "Настройки для собственной тестовой среды")
-
-        text("EXTRA", 20f, green)
-
-        option("Донат", "Раздел информации о платном контенте")
-
-        text("OXIDE ASSISTANT 2.0", 12f, green)
-
-        setContentView(ScrollView(this).apply {
-            addView(root)
-        })
+            Состояние: МОНИТОРИНГ
+        """.trimIndent()
     }
 }
+
 
 
